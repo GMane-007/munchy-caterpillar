@@ -50,6 +50,13 @@
   .small-btn.on { background: #ffd23f; border-color: #c44d1e; }
   #parent { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; background: #f1f5ff; border: 2px dashed #8aa2d8; border-radius: 16px; padding: 12px; }
   #parent[hidden] { display: none; }
+  #levels button.paid { background: #fff3c4; color: #b07b00; font-size: 16px; }
+  #chars button.paid { position: relative; opacity: .6; }
+  #chars button.paid::after { content: '🔒'; position: absolute; top: -4px; right: -4px; font-size: 16px; }
+  #unlock { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; background: #fff6e0; border: 2px dashed #e0a526; border-radius: 16px; padding: 12px; }
+  #unlock[hidden], #unlock [hidden] { display: none; }
+  #unlock input { font: bold 22px "Trebuchet MS", sans-serif; width: 90px; text-align: center; border: 2px solid #c9b27a; border-radius: 12px; padding: 6px; }
+  #unlock .fine { font-size: 12px; color: #6b5a3a; margin: 0; }
   .slider { display: flex; flex-direction: column; font-size: 14px; width: 90%; } .slider input { width: 100%; }
   #title { touch-action: none; -webkit-touch-callout: none; }
   #speeds button { font-size: 17px; border: 3px solid #fff; border-radius: 14px; padding: 8px 12px; background: #b8e6ff; color: #1d4e6b; font-weight: bold; }
@@ -83,7 +90,35 @@
         <button class="small-btn" id="sayBtn"></button>
         <button class="small-btn" id="resetBtn">↺ Reset levels</button>
       </div>
+      <button class="small-btn" id="restoreBtn" hidden>🔓 Restore purchase</button>
+      <a class="small-btn" href="privacy.html">🔏 Privacy</a>
       <button class="small-btn" id="parentClose">✓ Done</button>
+    </div>
+    <div id="unlock" hidden>
+      <div id="unlockAsk">
+        <b>🔓 Want all 11 levels and all 9 friends?</b>
+        <p style="margin:8px 0">Ask a grown-up to unlock the full game!</p>
+        <div class="row">
+          <button class="small-btn" id="gateOpen">👪 I'm a grown-up</button>
+          <button class="small-btn unlockClose">✖ Not now</button>
+        </div>
+      </div>
+      <div id="unlockGate" hidden>
+        <b>👪 Grown-ups only</b>
+        <p style="margin:8px 0">To continue, what is <span id="gateQ"></span>?</p>
+        <div class="row">
+          <input id="gateA" type="text" inputmode="numeric" autocomplete="off" aria-label="Answer">
+          <button class="small-btn" id="gateGo">Continue</button>
+        </div>
+        <button class="small-btn unlockClose">✖ Cancel</button>
+      </div>
+      <div id="unlockBuy" hidden>
+        <b>🔓 Unlock the full game</b>
+        <p class="fine">A one-time purchase of <b id="price">$0.99</b> unlocks levels 4 to 10, Hard, and every character. No ads, no subscriptions. Payment is handled by Google Play.</p>
+        <button class="small-btn" id="buyBtn">Unlock everything</button>
+        <button class="small-btn" id="restoreBtn2">I already paid: restore</button>
+        <button class="small-btn unlockClose">✖ Cancel</button>
+      </div>
     </div>
     <p id="msg">Pick who you want to be, then touch the screen to steer!</p>
     <div id="chars"></div>
@@ -545,9 +580,16 @@
       const starTxt = '⭐'.repeat(got) + '☆'.repeat(3 - got) + ' ';
       if (level < LEVELS.length - 1) {
         unlocked = Math.max(unlocked, level + 1); level++;
-        store.set('unlocked', unlocked); store.set('level', level);
-        $('msg').textContent = `${starTxt}${head} You ate all ${eaten} caterpillars and grew to ${len}! ` + (isHard() ? 'Hard level unlocked!' : `Level ${level + 1} is next.`) + (LEVELS[level].tip ? ' ' + LEVELS[level].tip : '');
-        $('play').textContent = isHard() ? '▶ Hard' : `▶ Level ${level + 1}`;
+        if (levelLocked(level)) {
+          // end of the free levels in the Play Store app
+          level--; store.set('unlocked', unlocked); store.set('level', level);
+          $('msg').textContent = `${starTxt}${head} You ate all ${eaten} caterpillars and grew to ${len}! 🎉 You finished all the free levels! Ask a grown-up to unlock more levels.`;
+          $('play').textContent = `▶ Play level ${level + 1} again`;
+        } else {
+          store.set('unlocked', unlocked); store.set('level', level);
+          $('msg').textContent = `${starTxt}${head} You ate all ${eaten} caterpillars and grew to ${len}! ` + (isHard() ? 'Hard level unlocked!' : `Level ${level + 1} is next.`) + (LEVELS[level].tip ? ' ' + LEVELS[level].tip : '');
+          $('play').textContent = isHard() ? '▶ Hard' : `▶ Level ${level + 1}`;
+        }
       } else {
         $('msg').textContent = `${starTxt}🏆 You beat Hard and every level! You grew to ${len}. Amazing!`;
         $('play').textContent = '▶ Play again';
@@ -1050,6 +1092,79 @@
   const showSpeed = () => speedBtns.forEach(b => b.classList.toggle('on', +b.dataset.speed === speed));
   speedBtns.forEach(b => b.onclick = () => { speed = +b.dataset.speed; store.set('speed', speed); showSpeed(); });
   showSpeed();
+  // ---------- Google Play app: levels 1-3 and three characters are free, one purchase unlocks the rest ----------
+  // The website stays fully free. The lock only applies inside the Play Store app, which opens the game with ?app=play.
+  const PRODUCT = 'unlock_all', PLAY = 'https://play.google.com/billing';
+  const FREE_LEVELS = 3, FREE_CHARS = ['kiddo', 'shark', 'zebra'];
+  try {
+    if (new URLSearchParams(location.search).get('app') === 'play' || document.referrer.startsWith('android-app://')) sessionStorage.setItem('munchy-app', 'play');
+  } catch {}
+  const inPlayApp = (() => { try { return sessionStorage.getItem('munchy-app') === 'play'; } catch { return false; } })();
+  let fullGame = !inPlayApp || store.get('full', false) === true;
+  function levelLocked(i) { return !fullGame && i >= FREE_LEVELS; }
+  function charLocked(k) { return !fullGame && !FREE_CHARS.includes(k); }
+  if (levelLocked(level)) level = FREE_LEVELS - 1;
+  if (charLocked(charKey)) charKey = 'kiddo';
+  function grantFull() {
+    if (fullGame) return;
+    fullGame = true; store.set('full', true);
+    $('unlock').hidden = true; $('restoreBtn').hidden = true;
+    $('msg').textContent = '🎉 Thank you! Every level and every character is unlocked.';
+    buildLevels(); buildPicker(); cheer();
+  }
+  async function billing() {
+    if (!('getDigitalGoodsService' in window)) return null;
+    try { return await window.getDigitalGoodsService(PLAY); } catch { return null; }
+  }
+  // ask Google Play what this account owns (the app also confirms the purchase with Play when we do this)
+  async function checkOwned() {
+    const svc = await billing(); if (!svc) return false;
+    try { const owned = await svc.listPurchases(); if (owned.some(p => p.itemId === PRODUCT)) { grantFull(); return true; } } catch {}
+    return false;
+  }
+  let gateAns = 0;
+  const showStep = id => ['unlockAsk', 'unlockGate', 'unlockBuy'].forEach(s => { $(s).hidden = s !== id; });
+  function openUnlock() {
+    if (fullGame) return;
+    $('parent').hidden = true; $('unlock').hidden = false; showStep('unlockAsk');
+    $('unlock').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function newGate() {
+    const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+    gateAns = a * b; $('gateQ').textContent = `${a} × ${b}`; $('gateA').value = '';
+  }
+  $('gateOpen').onclick = () => { newGate(); showStep('unlockGate'); $('gateA').focus(); };
+  const gateCheck = async () => {
+    if (+$('gateA').value.trim() !== gateAns) { $('gateQ').parentElement.firstChild.textContent = 'Not quite. Try this one: what is '; newGate(); return; }
+    $('gateQ').parentElement.firstChild.textContent = 'To continue, what is ';
+    showStep('unlockBuy'); $('buyBtn').disabled = false;
+    const svc = await billing();
+    if (svc) try { const [d] = await svc.getDetails([PRODUCT]); if (d) $('price').textContent = new Intl.NumberFormat(navigator.language, { style: 'currency', currency: d.price.currency }).format(d.price.value); } catch {}
+  };
+  $('gateGo').onclick = gateCheck;
+  $('gateA').addEventListener('keydown', e => { if (e.key === 'Enter') gateCheck(); });
+  document.querySelectorAll('.unlockClose').forEach(b => b.onclick = () => { $('unlock').hidden = true; });
+  $('buyBtn').onclick = async () => {
+    if (!window.PaymentRequest || !(await billing())) { $('msg').textContent = 'Purchases only work in the Munchy Caterpillar app from Google Play.'; $('unlock').hidden = true; return; }
+    $('buyBtn').disabled = true;
+    try {
+      const req = new PaymentRequest([{ supportedMethods: PLAY, data: { sku: PRODUCT } }], { total: { label: 'Total', amount: { currency: 'USD', value: '0' } } });
+      const res = await req.show();
+      await res.complete('success');
+      grantFull(); checkOwned();
+    } catch (e) {
+      $('msg').textContent = e && e.name === 'AbortError' ? 'No problem, maybe later!' : 'The purchase did not go through. Please try again.';
+      $('unlock').hidden = true;
+    }
+    $('buyBtn').disabled = false;
+  };
+  const restore = async () => {
+    const ok = await checkOwned();
+    if (!ok) { $('msg').textContent = 'No purchase found on this Google account yet.'; $('unlock').hidden = true; }
+  };
+  $('restoreBtn').onclick = restore; $('restoreBtn2').onclick = restore;
+  $('restoreBtn').hidden = fullGame;
+  if (inPlayApp) checkOwned();   // restores a purchase and keeps it confirmed with Google Play
   // character picker with little drawn previews
   const charBox = $('chars');
   function buildPicker() {
@@ -1062,6 +1177,7 @@
       drawCreature(g, pts, 0, k, r, CHARS[k].body);
       b.append(c, document.createTextNode(CHARS[k].name));
       b.classList.toggle('on', k === charKey);
+      if (charLocked(k)) { b.classList.add('paid'); b.setAttribute('aria-label', CHARS[k].name + ', locked'); b.onclick = openUnlock; charBox.append(b); continue; }
       b.onclick = () => { charKey = k; store.set('char', k); buildPicker(); draw(); };
       charBox.append(b);
     }
@@ -1071,7 +1187,9 @@
     const box = $('levels'); box.innerHTML = '';
     LEVELS.forEach((_, i) => {
       const b = document.createElement('button');
-      b.textContent = i <= unlocked ? lvName(i) : '🔒'; b.disabled = i > unlocked;
+      const paid = levelLocked(i);
+      b.textContent = paid ? '🔒' : i <= unlocked ? lvName(i) : '🔒'; b.disabled = !paid && i > unlocked;
+      if (paid) { b.classList.add('paid'); b.setAttribute('aria-label', 'Level ' + lvName(i) + ', locked'); b.onclick = openUnlock; box.append(b); return; }
       if (stars[i]) { const st = document.createElement('small'); st.textContent = '⭐'.repeat(stars[i]); b.append(st); }
       b.setAttribute('aria-label', 'Level ' + lvName(i)); if (LEVELS[i].name) b.classList.add('hard');
       b.classList.toggle('on', i === level);
