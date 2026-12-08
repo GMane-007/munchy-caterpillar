@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.gmane007.munchy",
+    "sha256_cert_fingerprints": [
+      "62:31:B0:0B:4B:FC:CD:89:A4:96:14:2E:6C:AC:F2:B2:A5:DF:33:F1:5B:34:7C:11:07:C4:BE:22:70:0F:3D:AB",
+      "PASTE_THE_PLAY_APP_SIGNING_SHA256_HERE"
+    ]
+  }
+}]
