@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7ed957">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Munchy Caterpillar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    background: #6cc24a; color: #2d3a1f; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { z-index: 5; pointer-events: none; }
+  #bar { gap: 6px; } #bar .pill { font-size: 18px; padding: 6px 10px; white-space: nowrap; } .btns { white-space: nowrap; }
+  @media (max-width: 380px) { #bar .pill { font-size: 15px; padding: 5px 8px; } .iconbtn { width: 40px; height: 40px; font-size: 18px; } }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: max(10px, env(safe-area-inset-top)) 10px 0; font-size: 22px; font-weight: bold; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  .pill { background: #fff; border-radius: 999px; padding: 6px 14px; box-shadow: 0 3px 0 #0002; }
+  .iconbtn { border: none; background: #fff; border-radius: 999px; width: 46px; height: 46px; font-size: 22px; box-shadow: 0 3px 0 #0002; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0003; padding: 16px; }
+  #overlay.hidden { display: none; }
+  #overlay.low { align-items: flex-end; background: #0001; }
+  #card { max-height: 100%; overflow-y: auto; width: min(100%, 400px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+    background: #fffffff2; border-radius: 26px; padding: 24px 16px; box-shadow: 0 8px 0 #4c8a2b, 0 10px 30px #0004; }
+  h1 { margin: 0; font-size: 36px; line-height: 1.05; color: #e6532e; }
+  #msg { font-size: 20px; margin: 0; }
+  .big { font-size: 26px; font-weight: bold; border: none; border-radius: 20px; padding: 14px 34px; color: #fff;
+    background: #ff7a45; box-shadow: 0 6px 0 #c44d1e; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c44d1e; }
+  #chars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  #chars button { width: 64px; border: 3px solid #fff; border-radius: 14px; background: #fff3c4; padding: 4px 0 2px;
+    font: bold 12px "Trebuchet MS", sans-serif; color: #5a3d00; display: flex; flex-direction: column; align-items: center; }
+  #chars button.on { background: #ffd23f; border-color: #c44d1e; }
+  #chars canvas { position: static; width: 52px; height: 44px; }
+  #levels { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  #levels button.hard { width: 64px; font-size: 17px; background: #ffd6d6; color: #9c1c22; }
+  #levels button.hard.on { background: #e5484d; color: #fff; border-color: #7a1015; }
+  #levels button small { display: block; font-size: 8px; line-height: 1; letter-spacing: -1px; }
+  #levels button { width: 44px; height: 50px; line-height: 1.1; border: 3px solid #fff; border-radius: 14px; background: #dff5c9; color: #2d5a1b; font: bold 20px "Trebuchet MS", sans-serif; }
+  #levels button.on { background: #6cc24a; color: #fff; border-color: #2d5a1b; }
+  #levels button:disabled { background: #e6e6e6; color: #999; font-size: 16px; }
+  #speeds { display: flex; gap: 8px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .small-btn { font: bold 14px "Trebuchet MS", sans-serif; border: 2px solid #c9b27a; border-radius: 12px; padding: 7px 12px; background: #fff8e1; color: #6b4a00; cursor: pointer; }
+  .small-btn.on { background: #ffd23f; border-color: #c44d1e; }
+  #parent { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; background: #f1f5ff; border: 2px dashed #8aa2d8; border-radius: 16px; padding: 12px; }
+  #parent[hidden] { display: none; }
+  .slider { display: flex; flex-direction: column; font-size: 14px; width: 90%; } .slider input { width: 100%; }
+  #title { touch-action: none; -webkit-touch-callout: none; }
+  #speeds button { font-size: 17px; border: 3px solid #fff; border-radius: 14px; padding: 8px 12px; background: #b8e6ff; color: #1d4e6b; font-weight: bold; }
+  #speeds button.on { background: #3fa9f5; color: #fff; border-color: #1d4e6b; }
+  #music { font: bold 16px "Trebuchet MS", sans-serif; border: 3px solid #fff; border-radius: 14px; padding: 6px 14px; background: #eee; color: #666; }
+  #music.on { background: #ffe3f1; color: #a3246a; border-color: #a3246a; }
+  .hint { font-size: 15px; opacity: .8; margin: 0; line-height: 1.4; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+<div id="bar">
+  <span class="pill" id="hearts">❤️❤️❤️</span>
+  <span class="pill">⏱️ <span id="clock">4:00</span></span>
+  <span class="pill">⭐<span id="lvl">1</span> 🎯<span id="left">5</span></span>
+  <span class="btns">
+    <button class="iconbtn" id="sound" aria-label="Sound on or off">🔊</button>
+    <button class="iconbtn" id="pause" aria-label="Pause">⏸️</button>
+  </span>
+</div>
+<div id="overlay">
+  <div id="card">
+    <h1 id="title">Munchy Caterpillar</h1>
+    <div id="parent" hidden>
+      <b>👪 Grown-ups corner</b>
+      <div class="row" id="mins"></div>
+      <label class="slider">🎵 Music volume <input type="range" id="musVol" min="0" max="1" step="0.1"></label>
+      <label class="slider">🔊 Sound volume <input type="range" id="fxVol" min="0" max="1" step="0.1"></label>
+      <div class="row">
+        <button class="small-btn" id="sayBtn"></button>
+        <button class="small-btn" id="resetBtn">↺ Reset levels</button>
+      </div>
+      <button class="small-btn" id="parentClose">✓ Done</button>
+    </div>
+    <p id="msg">Pick who you want to be, then touch the screen to steer!</p>
+    <div id="chars"></div>
+    <div class="row">
+      <label class="small-btn" for="photoIn">📷 Put a photo on Me!</label>
+      <input type="file" id="photoIn" accept="image/*" hidden>
+      <button class="small-btn" id="photoDel" hidden>✖ Remove photo</button>
+    </div>
+    <div id="levels"></div>
+    <div id="speeds">
+      <button data-speed="0">🐢 Slow</button>
+      <button data-speed="1">🐇 Medium</button>
+      <button data-speed="2">🚀 Fast</button>
+    </div>
+    <button id="music">🎵 Music: on</button>
+    <button class="big" id="play">▶ Play</button>
+    <p class="hint">Eat caterpillars with a <b style="color:#1d7a2e">smaller number</b> than yours. Stay away from <b style="color:#b3262b">bigger numbers</b>! Eat them all to win the level. Grab ⚡ to zoom!</p>
+    <p class="hint" style="font-size:12px">Grown-ups: press and hold the title for settings.</p>
+  </div>
+</div>
+<script>
+{
+  const SPEEDS = [3.2, 4.4, 5.8];                // body-widths per second
+  const FRUITS = ['🍓', '🍎', '🍌', '🍇', '🍊', '🍒', '🍉', '🫐'];
+  const PLAYER_COLS = ['#ff5d8f', '#ffb13b', '#ffe14d', '#62d2a2', '#4fb3ff', '#a77bff'];
+  const BUDDY_COLS = [['#9b6bff', '#c7a8ff'], ['#ff8a3d', '#ffc08a'], ['#1fb5c9', '#8fe6ef'], ['#e64fa0', '#ffa6d6'], ['#4e7cff', '#a9c0ff'], ['#c9a400', '#f5e27a']];
+  const YUM = ['Yum!', 'Munch!', 'Tasty!', 'Nom nom!'];
+  const GULP = ['Gulp!', 'Wow!', 'Super!', 'So big!'];
+  const WORLD_X = 1.8, WORLD_Y = 1.4;            // garden is this much bigger than the screen (extra wide)
+  const GAME_TIME = 240, LIVES = 3, BUDDY_MAX = 16, BOOST_TIME = 4;
+  const N_FRUIT = 22;
+  // five levels, each a little harder: more caterpillars, bigger numbers, quicker rivals, fewer boosters
+  const LEVELS = [
+    { sizes: [1, 2, 4],                 small: 0.55, big: 0.65, chase: 0,      boost: 1   },
+    { sizes: [1, 3, 5, 6],              small: 0.6,  big: 0.7,  chase: 0,      boost: 1.2 },
+    { sizes: [2, 3, 5, 7, 8],           small: 0.65, big: 0.75, chase: 0,      boost: 1.4 },
+    { sizes: [2, 4, 6, 8, 9, 10],       small: 0.7,  big: 0.8,  chase: 6,      boost: 1.6 },
+    { sizes: [3, 5, 7, 9, 10, 12, 14],  small: 0.75, big: 0.85, chase: 8,      boost: 1.8 },
+    // levels 6-10 each add a twist
+    { sizes: [2, 3, 4, 6, 8, 10, 11],   small: 0.85, big: 0.9,  chase: 6,      boost: 1.8, tip: '💨 Speedy caterpillars! They move faster now.' },
+    { sizes: [2, 3, 5, 6, 8, 10],       small: 0.75, big: 0.85, chase: 6,      boost: 1.8, grow: true, growCap: 16, tip: '🍎 Watch out! Caterpillars grow when they eat fruit.' },
+    { sizes: [1, 2, 3, 4, 5, 7, 9, 11, 12], small: 0.8, big: 0.85, chase: 7,   boost: 1.9, tip: '🐛 A big crowd! Nine caterpillars to munch.' },
+    { sizes: [2, 4, 6, 8, 10, 12],      small: 0.8,  big: 0.85, chase: 7,      boost: 1.6, time: 150, tip: '⏱️ Hurry! Only 2½ minutes on the clock.' },
+    { sizes: [3, 4, 6, 8, 10, 13, 15],  small: 0.85, big: 0.9,  chase: 8,      boost: 2,   fruit: 10, grow: true, growCap: 18, tip: '🍓 Not many snacks! Fruit is hard to find.' },
+    // Hard: lots of caterpillars that keep growing as they eat, and you move 1.5x faster
+    { name: 'Hard', sizes: [1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18], small: 0.8, big: 0.9, chase: 9, boost: 2, grow: true, fast: 1.5, tip: '🔥 Hard! 15 caterpillars that keep growing, and you are super fast.' }
+  ];
+  const lvName = i => LEVELS[i].name || String(i + 1);
+  const HARD = LEVELS.length - 1, isHard = () => level === HARD;
+  const START_LEN = 3;
+
+  const $ = id => document.getElementById(id);
+  const cv = $('c'), ctx = cv.getContext('2d'), fx = $('fx'), fctx = fx.getContext('2d');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('munchy-' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('munchy-' + k, JSON.stringify(v)); } catch {} }
+  };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+  let VW = 0, VH = 0, R = 12, WW = 0, WH = 0;
+  let player = null, buddies = [], fruits = [], pops = [], cam = { x: 0, y: 0 }, touch = null;
+  let best = store.get('best', 0), speed = store.get('speed', 0), soundOn = store.get('sound', true);
+  let running = false, paused = false, ended = false, last = 0, t = 0;
+  let level = Math.min(HARD, store.get('level', 0)), unlocked = Math.min(HARD, store.get('unlocked', 0)), Z = 1, cocoon = null, overlayTimer = 0, lives = LIVES, timeLeft = GAME_TIME, eaten = 0, boosts = [], boostT = 0, nextBoost = 3, butterflies = [];
+
+  // ---------- sound ----------
+  let ac;
+  function beep(freqs, dur = 0.09, type = 'triangle') {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * dur;
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.16 * fxVol + 0.0002, s); g.gain.exponentialRampToValueAtTime(0.001, s + dur);
+        o.connect(g).connect(ac.destination); o.start(s); o.stop(s + dur);
+      });
+    } catch {}
+  }
+  // a little crowd of high voices cheering "yaaaay!" (made from scratch, no sound files)
+  function cheer() {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const now = ac.currentTime + 0.05, out = ac.createGain();
+      out.gain.value = 0.5 * fxVol; out.connect(ac.destination);
+      for (let v = 0; v < 9; v++) {
+        const st = now + Math.random() * 0.25, dur = 1.3 + Math.random() * 0.5;
+        const base = 480 + Math.random() * 380;              // small, squeaky butterfly voices
+        const o = ac.createOscillator(); o.type = 'sawtooth';
+        // "yeaaay": pitch swoops up, holds, then falls off at the end
+        o.frequency.setValueAtTime(base * 0.8, st);
+        o.frequency.exponentialRampToValueAtTime(base * 1.25, st + 0.25);
+        o.frequency.setValueAtTime(base * 1.25, st + dur * 0.6);
+        o.frequency.exponentialRampToValueAtTime(base * 0.85, st + dur);
+        const vib = ac.createOscillator(), vg = ac.createGain();   // wobbly, excited vibrato
+        vib.frequency.value = 5 + Math.random() * 3; vg.gain.value = base * 0.03;
+        vib.connect(vg).connect(o.frequency);
+        // two vowel formants gliding from "ee" to "ay"
+        const f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter();
+        f1.type = f2.type = 'bandpass'; f1.Q.value = 6; f2.Q.value = 8;
+        f1.frequency.setValueAtTime(350, st); f1.frequency.linearRampToValueAtTime(750, st + 0.3);
+        f2.frequency.setValueAtTime(2600, st); f2.frequency.linearRampToValueAtTime(1900, st + 0.3);
+        const g = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+        g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.22, st + 0.12);
+        g.gain.setValueAtTime(0.22, st + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+        o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g);
+        if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan).connect(out); } else g.connect(out);
+        o.start(st); vib.start(st); o.stop(st + dur + 0.05); vib.stop(st + dur + 0.05);
+      }
+      // soft fluttery clapping underneath
+      const len = 2.2, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const tt = i / ac.sampleRate, clap = Math.pow(Math.max(0, Math.sin(tt * 2 * Math.PI * 9 + Math.sin(tt * 7) * 3)), 18);
+        d[i] = (Math.random() * 2 - 1) * (0.15 + clap) * Math.max(0, 1 - tt / len);
+      }
+      const ns = ac.createBufferSource(), hp = ac.createBiquadFilter(), ng = ac.createGain();
+      ns.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 1500; ng.gain.value = 0.12;
+      ns.connect(hp).connect(ng).connect(out); ns.start(now);
+    } catch {}
+  }
+  // ---------- background music: a little tune for each character's map ----------
+  // melodies are written as scale steps: 1-9 = note, '-' = hold, '.' = rest (each symbol is half a beat)
+  const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10], PENT = [0, 2, 4, 7, 9];
+  const TUNES = {
+    kiddo:    { bpm: 138, root: 72, scale: MAJ, lead: 'triangle', bassWave: 'sine', drum: 'hat',
+                mel: '1.3.5.3.4.6.5---3.5.8.5.6.4.2---' + '8.7.6.5.6.5.4.3.4.3.2.3.1---1---',
+                bass: '1.5.1.5.4.8.4.8.5.2.5.2.1.5.1.5.6.3.6.3.4.8.4.8.5.2.5.2.1.5.1...' },
+    mummy:    { bpm: 120, root: 74, scale: [0, 1, 4, 5, 7, 8, 10], lead: 'square', cut: 1300, bassWave: 'triangle', drum: 'tamb',
+                mel: '5.6.5.3.2-1-....5.6.8.6.5.3.2---' + '1.2.3.2.1.2.3.5.6.5.3.2.1-------',
+                bass: '1.1.5.1.1.1.5.1.2.2.6.2.1.1.5.1.' },
+    shark:    { bpm: 112, root: 64, scale: MIN, lead: 'sine', bassWave: 'triangle', drum: 'bubble',
+                mel: '5-.6.5-.3.5---..8-.7.6-.5.3-----' + '1.3.5.3.6.5.3.1.2.4.6.4.5---....',
+                bass: '1.5.8.5.1.5.8.5.3.7.3.7.4.8.5.5.' },
+    octopus:  { bpm: 126, root: 65, scale: MAJ, lead: 'triangle', decay: 0.3, swing: 0.25, bassWave: 'sine', drum: 'shaker',
+                mel: '1.3.5-3.6.5-3.4.2-..2.4.6-4.5.3-' + '5.5.6.5.4.3.2.3.4.4.5.4.3.2.1---',
+                bass: '1.5.1.5.4.8.4.8.2.6.5.5.1.5.1...' },
+    goldfish: { bpm: 104, root: 79, scale: PENT, lead: 'sine', decay: 0.9, bassWave: 'sine', drum: 'bubble',
+                mel: '5---3---4-5-3---2---1---2-3-1---' + '1.2.3.5.6---5.3.4.5.6.8.6---5---',
+                bass: '1...5...4...5...2...6...5...1...' },
+    zebra:    { bpm: 142, root: 69, scale: MAJ, lead: 'sine', decay: 0.22, bassWave: 'triangle', drum: 'shaker',
+                mel: '1.1.3.5.5.3.5.6.5.3.4.2.1-------' + '3.3.5.6.8.6.5.3.4.2.3.1.1-------',
+                bass: '1.5.1.5.4.1.4.1.5.2.5.2.1.5.1.5.' },
+    lion:     { bpm: 126, root: 70, scale: MAJ, lead: 'sawtooth', cut: 1600, bassWave: 'triangle', drum: 'stomp',
+                mel: '1--3-5--6-5-3-1-4--6-8--7-6-5---' + '8-7-6-5-6-5-4-3-4-5-6-7-8---....',
+                bass: '1...1.1.4...4.4.5...5.5.1...5...' },
+    rhino:    { bpm: 114, root: 60, scale: [0, 3, 5, 7, 10], lead: 'square', cut: 1000, bassWave: 'sawtooth', drum: 'stomp',
+                mel: '1.1.2.3-.3.2.1-.4.4.3.2-.1.2.1--' + '5.5.4.3.4.3.2.1.2.2.3.4.5---....',
+                bass: '1.1.1.1.3.3.3.3.4.4.4.4.1.1.5.5.' },
+    monkey:   { bpm: 150, root: 74, scale: PENT, lead: 'sine', decay: 0.18, bassWave: 'triangle', drum: 'bongo',
+                mel: '1.2.3.5.6.5.3.2.1.2.3.5.6.8.6.5.' + '8.6.5.3.2.3.5.6.5.3.2.1.1---....',
+                bass: '1...5...4...5...' }
+  };
+  let musicOn = store.get('music', true), mus = null, noiseBuf = null;
+  let stars = store.get('stars', []), lesson = null, eatBoost = 1;
+  const EAT_SPEEDUP = 1.1, EAT_SPEED_MAX = 1.8, LESSON_MAX = 15;
+  let fxVol = store.get('fxVol', 1), musVol = store.get('musVol', 1), sayOn = store.get('say', true), gameMins = store.get('mins', 4);
+  const midiHz = m => 440 * 2 ** ((m - 69) / 12);
+  const degNote = (T, d, root) => { const i = d - 1, n = T.scale.length; return root + 12 * Math.floor(i / n) + T.scale[i % n]; };
+  function startMusic() {
+    stopMusic();
+    if (!soundOn || !musicOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      if (!noiseBuf) {
+        noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const out = ac.createGain();
+      out.gain.setValueAtTime(0.0001, ac.currentTime); out.gain.linearRampToValueAtTime(0.45 * musVol + 0.0001, ac.currentTime + 1);
+      out.connect(ac.destination);
+      mus = { T: TUNES[charKey] || TUNES.kiddo, out, step: 0, next: ac.currentTime + 0.1 };
+      mus.timer = setInterval(scheduleMusic, 50);
+    } catch {}
+  }
+  function stopMusic() {
+    if (!mus) return;
+    clearInterval(mus.timer);
+    const o = mus.out; mus = null;
+    try {
+      o.gain.cancelScheduledValues(ac.currentTime); o.gain.setValueAtTime(o.gain.value, ac.currentTime);
+      o.gain.linearRampToValueAtTime(0, ac.currentTime + 0.4); setTimeout(() => o.disconnect(), 700);
+    } catch {}
+  }
+  function scheduleMusic() {
+    if (!mus) return;
+    const T = mus.T, sd = 60 / T.bpm / 2, L = T.mel.length;
+    while (mus.next < ac.currentTime + 0.25) {
+      const i = mus.step, tt = mus.next + (i % 2 ? sd * (T.swing || 0) : 0), loopN = Math.floor(i / L);
+      const m = T.mel[i % L];
+      if (m >= '1' && m <= '9') {
+        let len = 1; while (T.mel[(i + len) % L] === '-' && len < 8) len++;
+        tone(T, degNote(T, +m, T.root), tt, len * sd, T.lead, 0.12, T.decay);
+        // every second time around, a quiet harmony line joins in below the melody
+        if (loopN % 2 === 1 && +m > 2) tone(T, degNote(T, +m - 2, T.root), tt, len * sd, 'triangle', 0.05, T.decay);
+      }
+      const b = T.bass[i % T.bass.length];
+      if (b >= '1' && b <= '9') { mus.bd = +b; tone(T, degNote(T, +b, T.root - 24), tt, sd * 1.6, T.bassWave, 0.15, 0.45); }
+      // bouncy chord sparkles on the off-beats
+      if (i % 2 === 1 && mus.bd) tone(T, degNote(T, mus.bd + (i % 4 === 1 ? 2 : 4), T.root - 12), tt, sd * 0.8, 'triangle', 0.045, 0.16);
+      // soft kick drum on the beat keeps it bouncy
+      if (i % 4 === 0) thump(tt, 120, 55, 0.14, i % 8 === 0 ? 0.22 : 0.12);
+      // a little drum roll at the end of each round
+      const pos = i % L;
+      if (pos >= L - 4) noiseHit(tt, 'bandpass', 1800, 0.08, 0.04 + (pos - (L - 4)) * 0.025);
+      else drum(T.drum, tt, i);
+      mus.step++; mus.next += sd;
+    }
+  }
+  function tone(T, midi, t0, dur, type, vol, decay) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = midiHz(midi);
+    let node = o;
+    if (type === 'sawtooth' || type === 'square') { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = T.cut || 1400; o.connect(f); node = f; }
+    node.connect(g).connect(mus.out);
+    const end = t0 + (decay ? Math.min(Math.max(dur, decay * 0.5), decay) : dur * 0.9);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    if (!decay) g.gain.setValueAtTime(vol * 0.8, Math.max(t0 + 0.02, end - 0.06));
+    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.08);
+    o.start(t0); o.stop(end + 0.12);
+  }
+  function noiseHit(t0, type, freq, len, vol) {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    n.connect(f).connect(g).connect(mus.out); n.start(t0); n.stop(t0 + len + 0.02);
+  }
+  function thump(t0, f0, f1, len, vol, type = 'sine') {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + len);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    o.connect(g).connect(mus.out); o.start(t0); o.stop(t0 + len + 0.02);
+  }
+  function drum(kind, t0, i) {
+    if (kind === 'hat' && i % 2) noiseHit(t0, 'highpass', 7000, 0.04, 0.05);
+    else if (kind === 'shaker') noiseHit(t0, 'bandpass', 5000, 0.05, i % 2 ? 0.035 : 0.06);
+    else if (kind === 'tamb' && i % 4 === 2) noiseHit(t0, 'highpass', 6000, 0.14, 0.06);
+    else if (kind === 'stomp') { if (i % 4 === 0) thump(t0, 110, 50, 0.22, 0.35); else if (i % 4 === 2) noiseHit(t0, 'highpass', 6500, 0.05, 0.05); }
+    else if (kind === 'bongo' && '10110101'[i % 8] === '1') thump(t0, i % 3 ? 320 : 240, i % 3 ? 220 : 170, 0.12, 0.22);
+    else if (kind === 'bubble' && (i % 8 === 3 || (i % 16 === 14))) thump(t0, 500 + (i % 5) * 80, 1100, 0.09, 0.08);
+  }
+  // say a number out loud with the phone's own voice, for counting practice
+  function say(text) {
+    if (!soundOn || !sayOn || !window.speechSynthesis) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.5; u.volume = Math.min(1, fxVol);
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  const sfx = { munch: () => beep([660, 880], 0.06), gulp: () => beep([392, 523, 659, 784], 0.08),
+    ouch: () => beep([330, 247], 0.13), start: () => beep([523, 659, 784], 0.09),
+    zoom: () => beep([440, 660, 990], 0.05, 'sawtooth'), win: () => beep([523, 659, 784, 1047, 784, 1047], 0.12) };
+
+  // ---------- layout ----------
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    VW = innerWidth; VH = innerHeight;
+    cv.width = VW * dpr; cv.height = VH * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.max(10, Math.min(18, Math.min(VW, VH) / 24));
+    fx.width = VW * dpr; fx.height = VH * dpr; fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!running) { WW = VW * WORLD_X; WH = VH * WORLD_Y; }
+    draw();
+  }
+  addEventListener('resize', resize);
+
+  // ---------- caterpillars ----------
+  function makeSnake(x, y, len, cols, isPlayer) {
+    const a = rnd(0, Math.PI * 2), segs = [];
+    for (let i = 0; i < len; i++) segs.push({ x: x - Math.cos(a) * i * R * 0.9, y: y - Math.sin(a) * i * R * 0.9 });
+    return { segs, a, cols, isPlayer, grow: 0, hurt: 0, wander: rnd(0, 6), target: null };
+  }
+  function spawnBuddy(_, i = 0) {
+    // appear somewhere out of view, sized around the player so there is always something to eat
+    let x, y, tries = 0;
+    do { x = rnd(R * 3, WW - R * 3); y = rnd(R * 3, WH - R * 3); tries++; }
+    while (tries < 40 && player && Math.abs(x - player.segs[0].x) < VW * 0.55 && Math.abs(y - player.segs[0].y) < VH * 0.55);
+    // each level sets the numbers: some smaller than you at the start, some you need to grow to beat
+    const len = LEVELS[level].sizes[i];
+    return makeSnake(x, y, len, BUDDY_COLS[i % BUDDY_COLS.length], false);
+  }
+  function spawnFruit() { return { x: rnd(R * 2, WW - R * 2), y: rnd(R * 2, WH - R * 2), e: pick(FRUITS), ph: rnd(0, 6) }; }
+
+  function moveSnake(s, dt, targetAngle, spd, turnMul = 1) {
+    if (targetAngle !== null) {
+      let d = targetAngle - s.a;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const maxTurn = 4.2 * turnMul * dt;                    // radians per second
+      s.a += Math.max(-maxTurn, Math.min(maxTurn, d));
+    }
+    const h = s.segs[0], v = spd * R * dt;
+    let nx = h.x + Math.cos(s.a) * v, ny = h.y + Math.sin(s.a) * v;
+    // soft garden fence: turn back instead of crashing
+    if (nx < R || nx > WW - R) { s.a = Math.PI - s.a; nx = Math.max(R, Math.min(WW - R, nx)); }
+    if (ny < R || ny > WH - R) { s.a = -s.a; ny = Math.max(R, Math.min(WH - R, ny)); }
+    s.segs[0] = { x: nx, y: ny };
+    if (s.grow > 0) { s.segs.push({ ...s.segs[s.segs.length - 1] }); s.grow--; }
+    const gap = R * 0.9;
+    for (let i = 1; i < s.segs.length; i++) {
+      const p = s.segs[i - 1], c = s.segs[i], dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d > gap) { c.x = p.x + dx / d * gap; c.y = p.y + dy / d * gap; }
+    }
+  }
+
+  function buddyBrain(b) {
+    const h = b.segs[0];
+    // small buddies scurry away from a nearby bigger player, others wander toward fruit
+    const ph = player.segs[0], pd = Math.sqrt(dist2(h, ph));
+    if (b.segs.length < player.segs.length && pd < R * 10)
+      return Math.atan2(h.y - ph.y, h.x - ph.x) + Math.sin(t / 400 + b.wander) * 0.6;
+    // in later levels, bigger caterpillars wander toward you when you are close
+    if (LEVELS[level].chase && b.segs.length >= player.segs.length && pd < R * LEVELS[level].chase)
+      return Math.atan2(ph.y - h.y, ph.x - h.x) + Math.sin(t / 500 + b.wander) * 0.4;
+    if (!b.target || !fruits.includes(b.target) || Math.random() < 0.004) {
+      let bestF = null, bd = Infinity;
+      for (const f of fruits) { const d = dist2(h, f); if (d < bd) { bd = d; bestF = f; } }
+      b.target = Math.random() < 0.7 ? bestF : null;
+    }
+    if (b.target) return Math.atan2(b.target.y - h.y, b.target.x - h.x) + Math.sin(t / 700 + b.wander) * 0.5;
+    return b.a + Math.sin(t / 900 + b.wander) * 0.8;
+  }
+
+  // ---------- game ----------
+  function reset() {
+    WW = VW * WORLD_X; WH = VH * WORLD_Y;
+    player = null;
+    player = makeSnake(WW / 2, WH / 2, START_LEN, PLAYER_COLS, true);
+    player.a = -Math.PI / 2;
+    for (let i = 1; i < player.segs.length; i++) player.segs[i] = { x: WW / 2, y: WH / 2 + i * R * 0.9 };
+    fruits = Array.from({ length: LEVELS[level].fruit || N_FRUIT }, spawnFruit);
+    buddies = Array.from({ length: LEVELS[level].sizes.length }, spawnBuddy);
+    pops = []; touch = null; boosts = []; boostT = 0; nextBoost = 3; butterflies = [];
+    lesson = null; eatBoost = 1; lives = LIVES; timeLeft = (LEVELS[level].time || GAME_TIME) * gameMins / 4; eaten = 0; ended = false; Z = 1; cocoon = null; clearTimeout(overlayTimer);
+    updateScore(); placeCam(1);
+  }
+  function updateScore() {
+    $('hearts').textContent = '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(LIVES - Math.max(0, lives));
+    const s = Math.ceil(timeLeft);
+    $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    $('left').textContent = buddies.length; $('lvl').textContent = isHard() ? 'H' : level + 1;
+  }
+  function pop(x, y, text, col = '#e6532e') { pops.push({ x, y, text, col, life: 1 }); }
+
+  function update(dt) {
+    // clock
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; updateScore(); return endGame('time'); }
+    // speed boosters pop in and out at random
+    nextBoost -= dt;
+    if (nextBoost <= 0 && boosts.length < 3) {
+      boosts.push({ x: rnd(R * 3, WW - R * 3), y: rnd(R * 3, WH - R * 3), life: rnd(7, 12), ph: rnd(0, 6) });
+      nextBoost = rnd(3, 7) * LEVELS[level].boost;
+    }
+    for (let i = boosts.length - 1; i >= 0; i--) {
+      const b = boosts[i]; b.life -= dt;
+      if (b.life <= 0) { boosts.splice(i, 1); continue; }
+      if (dist2(player.segs[0], b) < (R * 1.8) ** 2) {
+        boostT = BOOST_TIME; boosts.splice(i, 1); sfx.zoom(); pop(b.x, b.y, 'Zoom!', '#ff9f1c');
+      }
+    }
+    boostT = Math.max(0, boostT - dt);
+    const sp = SPEEDS[speed] * (LEVELS[level].fast || 1) * eatBoost * (boostT > 0 ? 1.7 : 1);
+    if (lesson) { lesson.t += dt; if (lesson.t > LESSON_MAX) lesson = null; }
+    // steer toward the finger (screen point -> garden point)
+    let ta = null;
+    if (touch) {
+      const h = player.segs[0], wx = touch.x / Z + cam.x, wy = touch.y / Z + cam.y;
+      if ((wx - h.x) ** 2 + (wy - h.y) ** 2 > (R * 1.2) ** 2) ta = Math.atan2(wy - h.y, wx - h.x);
+    }
+    moveSnake(player, dt, ta, sp, Math.sqrt(eatBoost));
+    player.hurt = Math.max(0, player.hurt - dt);
+    for (const b of buddies) moveSnake(b, dt, buddyBrain(b), SPEEDS[speed] * (b.segs.length < player.segs.length ? LEVELS[level].small : LEVELS[level].big));
+
+    // fruit
+    const eatR2 = (R * 1.6) ** 2;
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
+      if (dist2(player.segs[0], f) < eatR2) {
+        player.grow++; sfx.munch(); pop(f.x, f.y, pick(YUM)); say(String(player.segs.length + player.grow));
+        if (navigator.vibrate) navigator.vibrate(15);
+        if (f.bonus) fruits.splice(i, 1); else fruits[i] = spawnFruit();
+        continue;
+      }
+      for (const b of buddies) if (dist2(b.segs[0], f) < eatR2) {
+        // other caterpillars keep their number so counting stays simple, except in Hard, where they grow
+        const LV = LEVELS[level];
+        if (LV.grow && (!LV.growCap || b.segs.length + b.grow < LV.growCap)) b.grow++;
+        if (f.bonus) fruits.splice(i, 1); else fruits[i] = spawnFruit();
+        break;
+      }
+    }
+    // other caterpillars
+    const hitR2 = (R * 1.7) ** 2, ph = player.segs[0];
+    for (let i = buddies.length - 1; i >= 0; i--) {
+      const b = buddies[i];
+      if (!b.segs.some(s => dist2(ph, s) < hitR2)) continue;
+      if (b.segs.length < player.segs.length) {
+        const mine = player.segs.length, theirs = b.segs.length;
+        player.grow += Math.max(1, Math.floor(theirs / 3));      // a small growth reward
+        eatBoost = Math.min(EAT_SPEED_MAX, eatBoost * EAT_SPEEDUP); // 10% faster each time, up to 1.8x
+        // a little number lesson: why you were allowed to eat it (stays up until the next one)
+        sfx.gulp(); pop(ph.x, ph.y, pick(GULP), '#7b3fe4');
+        lesson = { mine, theirs, t: 0 };
+        say(`${mine} is bigger than ${theirs}!`);
+        if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+        // leave a little fruit trail behind as a treat
+        for (let k = 0; k < b.segs.length; k += 3) fruits.push({ ...b.segs[k], e: pick(FRUITS), ph: rnd(0, 6), bonus: true });
+        buddies.splice(i, 1); eaten++;
+        if (!buddies.length) { updateScore(); return endGame('win'); }
+      } else if (player.hurt <= 0) {
+        player.hurt = 1.5; player.a += Math.PI; lives--;
+        sfx.ouch(); pop(ph.x, ph.y, `${b.segs.length} is bigger!`, '#b3262b'); say(`Oops! ${b.segs.length} is bigger than ${player.segs.length}`);
+        if (navigator.vibrate) navigator.vibrate(60);
+        if (lives <= 0) { updateScore(); return endGame('lives'); }
+      }
+    }
+    while (fruits.length > N_FRUIT * 2) fruits.splice(N_FRUIT, 1);   // drop the oldest bonus fruit
+    updateScore();
+    // the bigger you grow, the further you can see
+    const zt = Math.max(0.75, Math.min(1, 1 - (player.segs.length - 8) * 0.015));
+    Z += (zt - Z) * Math.min(1, dt * 1.5);
+    placeCam(Math.min(1, dt * 4));
+  }
+  function placeCam(k) {
+    // camera follows, leading a little in the direction the caterpillar is heading
+    const vw = VW / Z, vh = VH / Z, h = player.segs[0], lead = Math.min(vw, vh) * 0.18;
+    const tx = Math.max(0, Math.min(WW - vw, h.x + Math.cos(player.a) * lead - vw / 2));
+    const ty = Math.max(0, Math.min(WH - vh, h.y + Math.sin(player.a) * lead - vh / 2));
+    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  }
+
+  function loop(now) {
+    if (!running && !ended) return;
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t = now;
+    if (running && !paused) update(dt);
+    if (cocoon) {
+      cocoon.t += dt;
+      // slide the view so the cocoon sits near the top, above the menu card
+      const h = player.segs[0], vw = VW / Z, vh = VH / Z, k = Math.min(1, dt * 3);
+      cam.x += (h.x - vw / 2 - cam.x) * k; cam.y += (h.y - vh * 0.2 - cam.y) * k;
+    }
+    draw(); drawButterflies(dt);
+  }
+  function endGame(why) {
+    stopMusic();
+    running = false; ended = true; touch = null;
+    const len = player.segs.length + player.grow, newBest = len > best;
+    if (newBest) { best = len; store.set('best', best); }
+    const plural = eaten === 1 ? '' : 's';
+    const head = { win: isHard() ? '🏆 You beat Hard!' : `🏆 Level ${level + 1} done!`, time: "⏰ Time's up!", lives: '💔 Out of hearts!' }[why];
+    $('pause').textContent = '⏸️'; $('play').textContent = '▶ Try again';
+    if (why === 'win') {
+      const got = Math.max(1, lives), done = level;
+      if (!(stars[done] >= got)) { stars[done] = got; store.set('stars', stars); }
+      const starTxt = '⭐'.repeat(got) + '☆'.repeat(3 - got) + ' ';
+      if (level < LEVELS.length - 1) {
+        unlocked = Math.max(unlocked, level + 1); level++;
+        store.set('unlocked', unlocked); store.set('level', level);
+        $('msg').textContent = `${starTxt}${head} You ate all ${eaten} caterpillars and grew to ${len}! ` + (isHard() ? 'Hard level unlocked!' : `Level ${level + 1} is next.`) + (LEVELS[level].tip ? ' ' + LEVELS[level].tip : '');
+        $('play').textContent = isHard() ? '▶ Hard' : `▶ Level ${level + 1}`;
+      } else {
+        $('msg').textContent = `${starTxt}🏆 You beat Hard and every level! You grew to ${len}. Amazing!`;
+        $('play').textContent = '▶ Play again';
+      }
+      buildLevels();
+    }
+    if (why !== 'win') {
+      // curl up into a cocoon for a nap, then show the menu
+      $('msg').textContent = `${head} You curled up in a cozy cocoon. You munched ${eaten} caterpillar${plural} and grew to ${len}. Try ${isHard() ? 'Hard' : 'level ' + (level + 1)} again!`;
+      cocoon = { t: 0 }; butterflies = []; beep([523, 440, 392, 330], 0.18, 'sine');
+      $('overlay').classList.add('low'); overlayTimer = setTimeout(() => $('overlay').classList.remove('hidden'), 2600);
+      return;
+    }
+    $('overlay').classList.remove('hidden', 'low');
+    sfx.win(); setTimeout(cheer, 450);
+    // a flutter of butterflies comes out to cheer
+    const COLS = [['#ff5d8f', '#ffd1e1'], ['#ffb13b', '#ffe7b8'], ['#4fb3ff', '#cfeaff'], ['#a77bff', '#e4d6ff'], ['#62d2a2', '#d2f5e6'], ['#ffe14d', '#fff6c2']];
+    butterflies = Array.from({ length: 8 }, (_, i) => ({
+      x: i % 2 ? -40 : VW + 40, y: rnd(VH * 0.1, VH * 0.9), ph: rnd(0, 6), sp: rnd(0.6, 1.1),
+      orbit: rnd(0, Math.PI * 2), cols: COLS[i % COLS.length], word: '', wordT: rnd(0.3, 2), size: rnd(18, 28)
+    }));
+  }
+  const CHEERS = ['Yay!', 'Hooray!', 'Great job!', 'Woohoo!', 'You rock!', 'Well done!'];
+  function drawButterflies(dt) {
+    fctx.clearRect(0, 0, VW, VH);
+    if (!ended || !butterflies.length) return;
+    for (const b of butterflies) {
+      // flutter in a loose loop around the middle of the screen
+      b.orbit += dt * 0.5 * b.sp;
+      const tx = VW / 2 + Math.cos(b.orbit) * VW * 0.42, ty = VH / 2 + Math.sin(b.orbit * 1.3) * VH * 0.4;
+      b.x += (tx - b.x) * dt * 1.2; b.y += (ty - b.y) * dt * 1.2 + Math.sin(t / 150 + b.ph) * 0.6;
+      const flap = Math.abs(Math.sin(t / 90 + b.ph)), s = b.size;
+      fctx.save(); fctx.translate(b.x, b.y);
+      for (const sg of [-1, 1]) {
+        fctx.fillStyle = b.cols[0];
+        fctx.beginPath(); fctx.ellipse(sg * s * 0.55 * flap, -s * 0.25, s * 0.6 * flap + 1, s * 0.5, sg * 0.4, 0, Math.PI * 2); fctx.fill();
+        fctx.fillStyle = b.cols[1];
+        fctx.beginPath(); fctx.ellipse(sg * s * 0.45 * flap, s * 0.35, s * 0.42 * flap + 1, s * 0.36, -sg * 0.4, 0, Math.PI * 2); fctx.fill();
+      }
+      fctx.fillStyle = '#3b2a1a'; fctx.beginPath(); fctx.ellipse(0, 0, s * 0.12, s * 0.55, 0, 0, Math.PI * 2); fctx.fill();
+      fctx.strokeStyle = '#3b2a1a'; fctx.lineWidth = 1.5;
+      fctx.beginPath(); fctx.moveTo(0, -s * 0.5); fctx.lineTo(-s * 0.25, -s * 0.9); fctx.moveTo(0, -s * 0.5); fctx.lineTo(s * 0.25, -s * 0.9); fctx.stroke();
+      fctx.restore();
+      // speech bubble cheers
+      b.wordT -= dt;
+      if (b.wordT <= 0) { b.word = b.word ? '' : pick(CHEERS); b.wordT = b.word ? 1.4 : rnd(0.8, 2.5); if (b.word) beep([880 + rnd(0, 300)], 0.05, 'sine'); }
+      if (b.word) {
+        fctx.font = 'bold 16px "Trebuchet MS", sans-serif'; fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+        const w = fctx.measureText(b.word).width + 14, bx = Math.max(w / 2 + 4, Math.min(VW - w / 2 - 4, b.x)), by = b.y - s - 16;
+        fctx.fillStyle = '#fff'; fctx.beginPath(); fctx.roundRect ? fctx.roundRect(bx - w / 2, by - 13, w, 26, 13) : fctx.rect(bx - w / 2, by - 13, w, 26); fctx.fill();
+        fctx.fillStyle = b.cols[0]; fctx.fillText(b.word, bx, by);
+      }
+    }
+  }
+  function start() {
+    const looping = ended;    // the celebration loop is still running and will carry on into the new game
+    reset(); running = true; paused = false; fctx.clearRect(0, 0, VW, VH);
+    $('overlay').classList.add('hidden'); $('overlay').classList.remove('low'); $('pause').textContent = '⏸️';
+    sfx.start(); startMusic(); last = performance.now(); if (!looping) requestAnimationFrame(loop);
+  }
+
+  // ---------- drawing ----------
+  // ---------- characters ----------
+  // custom photo for "Me!": chosen on this phone and kept only on this phone
+  const face = new Image();
+  const savedFace = store.get('face', null); if (savedFace) face.src = savedFace;
+  const hasFace = () => face.complete && face.naturalWidth > 0 && !!store.get('face', null);
+  const CHARS = {
+    kiddo:   { name: 'Me!',      sea: false, body: ['#ff5d8f', '#ffb13b', '#ffe14d', '#62d2a2', '#4fb3ff', '#a77bff'] },
+    mummy:   { name: 'Mummy',    sea: false, body: ['#efe6cf', '#ddd2b4'] },
+    shark:   { name: 'Shark',    sea: true,  body: ['#7d9bb3', '#6f8ea7'] },
+    octopus: { name: 'Octopus',  sea: true,  body: ['#c06ae0', '#a952cc'] },
+    goldfish:{ name: 'Goldfish', sea: true,  body: ['#ff9a1f', '#ffb347'] },
+    zebra:   { name: 'Zebra',    map: 'plains',  body: ['#ffffff', '#f4f4f4'] },
+    lion:    { name: 'Lion',     map: 'savanna', body: ['#e8a93c', '#dd9a2e'] },
+    rhino:   { name: 'Rhino',    map: 'mud',     body: ['#9aa0a6', '#8d949a'] },
+    monkey:  { name: 'Monkey',   map: 'jungle',  body: ['#8b5a2b', '#7a4e25'] }
+  };
+  Object.assign(CHARS.kiddo, { map: 'garden' }); Object.assign(CHARS.mummy, { map: 'desert' });
+  Object.assign(CHARS.shark, { map: 'ocean' }); Object.assign(CHARS.octopus, { map: 'reef' }); Object.assign(CHARS.goldfish, { map: 'pond' });
+  let charKey = store.get('char', 'kiddo'); if (!CHARS[charKey]) charKey = 'kiddo';
+  const circle = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  function eyes(g, hx, hy, dx, dy, r, size = 0.32, spread = 0.42, fwd = 0.3) {
+    for (const sg of [-1, 1]) {
+      const ex = hx - dy * r * spread * sg + dx * r * fwd, ey = hy + dx * r * spread * sg + dy * r * fwd;
+      circle(g, ex, ey, r * size, '#fff');
+      circle(g, ex + dx * r * size * 0.3, ey + dy * r * size * 0.3, r * size * 0.5, '#222');
+    }
+  }
+  function smile(g, hx, hy, a, r, col = '#1d3a25') {
+    g.strokeStyle = col; g.lineWidth = Math.max(1.5, r * 0.1); g.lineCap = 'round';
+    g.beginPath(); g.arc(hx + Math.cos(a) * r * 0.35, hy + Math.sin(a) * r * 0.35, r * 0.32, a - 0.9, a + 0.9); g.stroke();
+  }
+  // draws a creature whose segments are already in screen coordinates
+  function drawCreature(g, pts, a, kind, r, cols, opts = {}) {
+    const n = pts.length, dx = Math.cos(a), dy = Math.sin(a);
+    // tail decorations go under the body
+    const tl = pts[n - 1], tp = pts[Math.max(0, n - 2)], ta = Math.atan2(tl.y - tp.y, tl.x - tp.x) || a + Math.PI;
+    if (kind === 'shark' || kind === 'goldfish') {
+      g.fillStyle = kind === 'shark' ? '#6f8ea7' : '#ff7b00'; g.globalAlpha *= 0.95;
+      const L = kind === 'shark' ? 1.6 : 2.0, W = kind === 'shark' ? 1.1 : 1.4;
+      g.beginPath(); g.moveTo(tl.x, tl.y);
+      g.quadraticCurveTo(tl.x + Math.cos(ta + 0.9) * r * L, tl.y + Math.sin(ta + 0.9) * r * L, tl.x + Math.cos(ta + 0.5) * r * (L + 0.4) + Math.cos(ta) * r * W * 0.4, tl.y + Math.sin(ta + 0.5) * r * (L + 0.4) + Math.sin(ta) * r * W * 0.4);
+      g.lineTo(tl.x + Math.cos(ta) * r * W * 0.9, tl.y + Math.sin(ta) * r * W * 0.9);
+      g.lineTo(tl.x + Math.cos(ta - 0.5) * r * (L + 0.4) + Math.cos(ta) * r * W * 0.4, tl.y + Math.sin(ta - 0.5) * r * (L + 0.4) + Math.sin(ta) * r * W * 0.4);
+      g.quadraticCurveTo(tl.x + Math.cos(ta - 0.9) * r * L, tl.y + Math.sin(ta - 0.9) * r * L, tl.x, tl.y); g.fill();
+    }
+    if (kind === 'zebra' || kind === 'lion' || kind === 'monkey') {   // tails
+      g.strokeStyle = kind === 'monkey' ? '#7a4e25' : kind === 'lion' ? '#c98a2a' : '#333'; g.lineWidth = r * 0.25; g.lineCap = 'round';
+      const ex = tl.x + Math.cos(ta) * r * 1.6, ey = tl.y + Math.sin(ta) * r * 1.6, w = Math.sin(t / 250) * 0.6;
+      g.beginPath(); g.moveTo(tl.x, tl.y); g.quadraticCurveTo(tl.x + Math.cos(ta + w) * r, tl.y + Math.sin(ta + w) * r, ex, ey); g.stroke();
+      if (kind === 'monkey') { g.beginPath(); g.arc(ex + Math.cos(ta + 1.57) * r * 0.4, ey + Math.sin(ta + 1.57) * r * 0.4, r * 0.4, ta - 1.57, ta + 3); g.stroke(); }
+      else circle(g, ex, ey, r * 0.32, kind === 'lion' ? '#8a4a14' : '#222');
+    }
+    if (kind === 'octopus') {   // wiggly tentacle tips at the tail
+      g.strokeStyle = '#a952cc'; g.lineWidth = r * 0.45; g.lineCap = 'round';
+      for (const off of [-0.6, 0, 0.6]) {
+        const w = Math.sin(t / 200 + off * 3) * 0.5;
+        g.beginPath(); g.moveTo(tl.x, tl.y);
+        g.quadraticCurveTo(tl.x + Math.cos(ta + off + w) * r * 1.2, tl.y + Math.sin(ta + off + w) * r * 1.2, tl.x + Math.cos(ta + off - w) * r * 2, tl.y + Math.sin(ta + off - w) * r * 2);
+        g.stroke();
+      }
+    }
+    for (let i = n - 1; i >= 1; i--) {
+      const p = pts[i];
+      if (opts.cull && (p.x < -r * 2 || p.y < -r * 2 || p.x > VW + r * 2 || p.y > VH + r * 2)) continue;
+      const rr = r * (1 - Math.min(i, 10) * 0.012);
+      circle(g, p.x, p.y, rr, cols[i % cols.length]);
+      if (kind === 'mummy') {   // bandage wraps
+        g.strokeStyle = '#c9bc98'; g.lineWidth = Math.max(1, r * 0.12);
+        const q = pts[i - 1], ba = Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2 + (i % 2 ? 0.3 : -0.3);
+        g.beginPath(); g.moveTo(p.x + Math.cos(ba) * rr * 0.95, p.y + Math.sin(ba) * rr * 0.95); g.lineTo(p.x - Math.cos(ba) * rr * 0.95, p.y - Math.sin(ba) * rr * 0.95); g.stroke();
+      } else if (kind === 'zebra') {
+        g.strokeStyle = '#222'; g.lineWidth = Math.max(1.5, r * 0.3);
+        const q = pts[i - 1], ba = Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2;
+        g.beginPath(); g.moveTo(p.x + Math.cos(ba) * rr * 0.9, p.y + Math.sin(ba) * rr * 0.9); g.lineTo(p.x - Math.cos(ba) * rr * 0.9, p.y - Math.sin(ba) * rr * 0.9); g.stroke();
+      } else if (kind === 'lion') {
+        circle(g, p.x, p.y, rr * 0.45, '#f3c26a');
+      } else if (kind === 'rhino') {
+        circle(g, p.x, p.y, rr * 0.4, '#a9afb5');
+      } else if (kind === 'monkey') {
+        circle(g, p.x, p.y, rr * 0.45, '#a8733c');
+      } else if (kind === 'octopus') {
+        circle(g, p.x, p.y, rr * 0.28, '#f3c6ff');
+      } else if (kind === 'goldfish') {
+        g.strokeStyle = '#ffd27f'; g.lineWidth = Math.max(1, r * 0.1);
+        const q = pts[i - 1], ba = Math.atan2(q.y - p.y, q.x - p.x);
+        g.beginPath(); g.arc(p.x - Math.cos(ba) * rr * 0.2, p.y - Math.sin(ba) * rr * 0.2, rr * 0.6, ba - 1.2, ba + 1.2); g.stroke();
+      } else if (kind === 'shark') {
+        circle(g, p.x, p.y, rr * 0.45, '#a9bfd0');
+      }
+      if (kind !== 'mummy') circle(g, p.x - rr * 0.3, p.y - rr * 0.3, rr * 0.3, '#ffffff44');
+    }
+    if (kind === 'shark' && n > 2) {   // dorsal fin
+      const p = pts[2]; g.fillStyle = '#4f6f88';
+      const fa = Math.atan2(pts[1].y - p.y, pts[1].x - p.x);
+      g.beginPath(); g.moveTo(p.x + Math.cos(fa) * r * 0.9, p.y + Math.sin(fa) * r * 0.9);
+      g.lineTo(p.x - Math.cos(fa) * r * 0.9 - Math.sin(fa) * r * 0.2, p.y - Math.sin(fa) * r * 0.9 + Math.cos(fa) * r * 0.2);
+      g.lineTo(p.x - Math.cos(fa) * r * 0.4, p.y - Math.sin(fa) * r * 0.4); g.closePath(); g.fill();
+    }
+    const h = pts[0], hx = h.x, hy = h.y;
+    if (kind === 'goldfish') for (const sg of [-1, 1]) {   // side fins
+      g.fillStyle = '#ff7b00'; g.beginPath();
+      g.ellipse(hx - dy * r * 1.0 * sg - dx * r * 0.5, hy + dx * r * 1.0 * sg - dy * r * 0.5, r * 0.6, r * 0.3, a + 0.6 * sg, 0, Math.PI * 2); g.fill();
+    }
+    if (kind === 'kiddo') {
+      const hr = r * 1.45;
+      if (hasFace()) {
+        circle(g, hx, hy, hr + Math.max(2, r * 0.15), '#ffffff');
+        g.save(); g.beginPath(); g.arc(hx, hy, hr, 0, Math.PI * 2); g.clip();
+        g.drawImage(face, hx - hr, hy - hr, hr * 2, hr * 2); g.restore();
+        return;
+      }
+      cols = ['#3ec46d', '#ff5d8f']; kind = 'bug';   // no photo yet: a smiley green caterpillar head
+    }
+    if (kind === 'mummy') {
+      const hr = r * 1.2; circle(g, hx, hy, hr, '#f2ead6');
+      g.save(); g.beginPath(); g.arc(hx, hy, hr, 0, Math.PI * 2); g.clip();
+      g.strokeStyle = '#cfc29f'; g.lineWidth = Math.max(1, r * 0.13);
+      for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(hx - hr, hy + k * hr * 0.3 - hr * 0.2); g.lineTo(hx + hr, hy + k * hr * 0.3 + hr * 0.2); g.stroke(); }
+      g.restore();
+      // a dark gap in the bandages where the eyes peek out
+      g.strokeStyle = '#4a3b2a'; g.lineWidth = r * 0.55; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(hx + dy * r * 0.55 + dx * r * 0.3, hy - dx * r * 0.55 + dy * r * 0.3); g.lineTo(hx - dy * r * 0.55 + dx * r * 0.3, hy + dx * r * 0.55 + dy * r * 0.3); g.stroke();
+      eyes(g, hx, hy, dx, dy, r, 0.24, 0.4, 0.3);
+      return;
+    }
+    if (kind === 'shark') {
+      const hr = r * 1.25; circle(g, hx, hy, hr, '#7d9bb3');
+      circle(g, hx + dx * r * 0.35, hy + dy * r * 0.35, hr * 0.7, '#dfe9f1');
+      // friendly toothy grin
+      g.fillStyle = '#fff'; g.strokeStyle = '#334'; g.lineWidth = Math.max(1, r * 0.08);
+      const mx = hx + dx * r * 0.65, my = hy + dy * r * 0.65;
+      g.beginPath();
+      for (let k = -2; k <= 2; k++) {
+        const bx = mx - dy * r * 0.18 * k, by = my + dx * r * 0.18 * k;
+        g.lineTo(bx + dx * r * (k % 2 ? 0.18 : -0.05), by + dy * r * (k % 2 ? 0.18 : -0.05));
+      }
+      g.stroke();
+      eyes(g, hx, hy, dx, dy, r, 0.22, 0.6, 0.1);
+      return;
+    }
+    if (kind === 'octopus') {
+      const hr = r * 1.45; circle(g, hx, hy, hr, '#c06ae0');
+      circle(g, hx - hr * 0.35, hy - hr * 0.35, hr * 0.3, '#ffffff44');
+      circle(g, hx - dy * r * 0.9 - dx * r * 0.2, hy + dx * r * 0.9 - dy * r * 0.2, r * 0.22, '#ff8fc7');
+      circle(g, hx + dy * r * 0.9 - dx * r * 0.2, hy - dx * r * 0.9 - dy * r * 0.2, r * 0.22, '#ff8fc7');
+      eyes(g, hx, hy, dx, dy, r, 0.38, 0.5, 0.25); smile(g, hx, hy, a, r * 1.2, '#5b1f75');
+      return;
+    }
+    if (kind === 'goldfish') {
+      const hr = r * 1.2; circle(g, hx, hy, hr, '#ff9a1f');
+      circle(g, hx - hr * 0.3, hy - hr * 0.3, hr * 0.3, '#ffffff55');
+      eyes(g, hx, hy, dx, dy, r, 0.36, 0.5, 0.2);
+      circle(g, hx + dx * r * 0.95, hy + dy * r * 0.95, r * 0.2, '#c4500a');   // little "o" mouth
+      return;
+    }
+    const side = (k, f) => ({ x: hx - dy * r * k * f, y: hy + dx * r * k * f });   // point to the side of the head
+    if (kind === 'zebra') {
+      for (const sg of [-1, 1]) { const e = side(0.75, sg); circle(g, e.x - dx * r * 0.3, e.y - dy * r * 0.3, r * 0.38, '#fff'); circle(g, e.x - dx * r * 0.3, e.y - dy * r * 0.3, r * 0.2, '#222'); }
+      circle(g, hx, hy, r * 1.15, '#fff');
+      g.save(); g.beginPath(); g.arc(hx, hy, r * 1.15, 0, Math.PI * 2); g.clip();
+      g.strokeStyle = '#222'; g.lineWidth = r * 0.22;
+      for (const o of [-0.7, -0.15]) { g.beginPath(); g.moveTo(hx + dx * r * o - dy * r * 1.2, hy + dy * r * o + dx * r * 1.2); g.lineTo(hx + dx * r * o + dy * r * 1.2, hy + dy * r * o - dx * r * 1.2); g.stroke(); }
+      g.restore();
+      circle(g, hx + dx * r * 0.85, hy + dy * r * 0.85, r * 0.55, '#444');               // snout
+      circle(g, hx + dx * r * 1.0 - dy * r * 0.18, hy + dy * r * 1.0 + dx * r * 0.18, r * 0.09, '#111');
+      circle(g, hx + dx * r * 1.0 + dy * r * 0.18, hy + dy * r * 1.0 - dx * r * 0.18, r * 0.09, '#111');
+      eyes(g, hx, hy, dx, dy, r, 0.26, 0.5, 0.15);
+      return;
+    }
+    if (kind === 'lion') {
+      for (let k = 0; k < 12; k++) { const ang = k * Math.PI / 6 + Math.sin(t / 400) * 0.05; circle(g, hx + Math.cos(ang) * r * 1.15, hy + Math.sin(ang) * r * 1.15, r * 0.5, k % 2 ? '#a85a1a' : '#c0702a'); }
+      circle(g, hx, hy, r * 1.05, '#f2b84b');
+      for (const sg of [-1, 1]) { const e = side(0.75, sg); circle(g, e.x - dx * r * 0.45, e.y - dy * r * 0.45, r * 0.25, '#e09a30'); }
+      circle(g, hx + dx * r * 0.55, hy + dy * r * 0.55, r * 0.42, '#fbe0a6');
+      circle(g, hx + dx * r * 0.7, hy + dy * r * 0.7, r * 0.17, '#5a2d0c');
+      eyes(g, hx, hy, dx, dy, r, 0.24, 0.42, 0.05);
+      return;
+    }
+    if (kind === 'rhino') {
+      for (const sg of [-1, 1]) { const e = side(0.7, sg); circle(g, e.x - dx * r * 0.55, e.y - dy * r * 0.55, r * 0.3, '#8d949a'); }
+      g.fillStyle = '#9aa0a6'; g.beginPath(); g.ellipse(hx + dx * r * 0.2, hy + dy * r * 0.2, r * 1.35, r * 1.05, a, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f3ead6';    // big horn and a little horn
+      g.beginPath(); g.moveTo(hx + dx * r * 0.9 - dy * r * 0.3, hy + dy * r * 0.9 + dx * r * 0.3); g.lineTo(hx + dx * r * 2.0, hy + dy * r * 2.0); g.lineTo(hx + dx * r * 0.9 + dy * r * 0.3, hy + dy * r * 0.9 - dx * r * 0.3); g.fill();
+      g.beginPath(); g.moveTo(hx + dx * r * 0.4 - dy * r * 0.2, hy + dy * r * 0.4 + dx * r * 0.2); g.lineTo(hx + dx * r * 0.95, hy + dy * r * 0.95); g.lineTo(hx + dx * r * 0.4 + dy * r * 0.2, hy + dy * r * 0.4 - dx * r * 0.2); g.fill();
+      eyes(g, hx, hy, dx, dy, r, 0.2, 0.62, -0.1);
+      return;
+    }
+    if (kind === 'monkey') {
+      for (const sg of [-1, 1]) { const e = side(1.1, sg); circle(g, e.x, e.y, r * 0.45, '#8b5a2b'); circle(g, e.x, e.y, r * 0.25, '#f0c99a'); }
+      circle(g, hx, hy, r * 1.15, '#8b5a2b');
+      circle(g, hx + dx * r * 0.35, hy + dy * r * 0.35, r * 0.78, '#f0c99a');
+      eyes(g, hx, hy, dx, dy, r, 0.26, 0.38, 0.25); smile(g, hx + dx * r * 0.15, hy + dy * r * 0.15, a, r, '#5a3410');
+      return;
+    }
+    // buddy caterpillars
+    circle(g, hx, hy, r * 1.12, cols[0]);
+    for (const sg of [-1, 1]) {
+      const bx = hx - dy * r * 0.4 * sg, by = hy + dx * r * 0.4 * sg;
+      const ax = hx - dy * r * 0.95 * sg + dx * r * 0.9, ay = hy + dx * r * 0.95 * sg + dy * r * 0.9;
+      g.strokeStyle = '#2b4a2f'; g.lineWidth = Math.max(1.5, r * 0.12);
+      g.beginPath(); g.moveTo(bx, by); g.lineTo(ax, ay); g.stroke();
+      circle(g, ax, ay, r * 0.2, cols[1]);
+    }
+    eyes(g, hx, hy, dx, dy, r); smile(g, hx, hy, a, r);
+  }
+  function drawSnake(s) {
+    const n = s.segs.length, edible = !s.isPlayer && n < player.segs.length;
+    if (s.isPlayer && s.hurt > 0 && Math.floor(t / 100) % 2) ctx.globalAlpha = 0.45;
+    const pts = s.segs.map(p => ({ x: p.x - cam.x, y: p.y - cam.y }));
+    const h = pts[0];
+    if (edible) {   // sparkle ring: "you can eat me"
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.6 + Math.sin(t / 150) * 0.35;
+      ctx.beginPath(); ctx.arc(h.x, h.y, R * (1.6 + Math.sin(t / 150) * 0.15), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (s.isPlayer) drawCreature(ctx, pts, s.a, charKey, R, CHARS[charKey].body, { cull: true });
+    else drawCreature(ctx, pts, s.a, 'bug', R, s.cols, { cull: true });
+    ctx.globalAlpha = 1;
+    // number badge: green = smaller than you (eat it), red = same or bigger (stay away)
+    const bx = h.x, by = h.y - R * 2.4, br = R * (n > 9 ? 1.0 : 0.85);
+    if (bx < -R * 3 || by < -R * 3 || bx > VW + R * 3 || by > VH + R * 3) return;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = s.isPlayer ? '#3fa9f5' : edible ? '#2fb344' : '#e5484d';
+    ctx.lineWidth = Math.max(3, R * 0.22);
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = s.isPlayer ? '#1d4e6b' : edible ? '#1d7a2e' : '#b3262b';
+    ctx.font = `bold ${R * 1.15}px "Trebuchet MS", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), bx, by + R * 0.05);
+  }
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, sW = VW, sH = VH;
+    ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0); VW = sW / Z; VH = sH / Z;
+    try { drawWorld(); } finally { VW = sW; VH = sH; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    if (player) drawScreen();
+  }
+  function drawWorld() {
+    // the map lives in the world, so it scrolls as the camera pans
+    const M = MAPS[CHARS[charKey].map];
+    ctx.fillStyle = M.bg; ctx.fillRect(0, 0, VW, VH);
+    const T = R * 4;
+    const x0 = Math.floor(cam.x / T), y0 = Math.floor(cam.y / T);
+    for (let gx = x0; gx * T < cam.x + VW; gx++) for (let gy = y0; gy * T < cam.y + VH; gy++) {
+      if (gx < 0 || gy < 0 || gx * T >= WW || gy * T >= WH) continue;
+      ctx.fillStyle = (gx + gy) % 2 ? M.a : M.b;
+      ctx.fillRect(gx * T - cam.x, gy * T - cam.y, Math.min(T, WW - gx * T), Math.min(T, WH - gy * T));
+      const hsh = (gx * 73856093 ^ gy * 19349663) >>> 0;
+      if (hsh % 7 === 0) {
+        const fx = gx * T - cam.x + (hsh % 31) / 31 * T, fy = gy * T - cam.y + (hsh % 17) / 17 * T;
+        deco(M.deco, fx, fy, hsh);
+      }
+    }
+    ctx.strokeStyle = M.edge; ctx.lineWidth = R * 0.6;      // edge of the map
+    ctx.strokeRect(-cam.x, -cam.y, WW, WH);
+    if (!player) return;
+    ctx.font = `${R * 2}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of fruits) {
+      const x = f.x - cam.x, y = f.y - cam.y;
+      if (x < -R * 2 || y < -R * 2 || x > VW + R * 2 || y > VH + R * 2) continue;
+      ctx.fillText(f.e, x, y + Math.sin(t / 200 + f.ph) * R * 0.15);
+    }
+    for (const b of boosts) {
+      const x = b.x - cam.x, y = b.y - cam.y;
+      if (x < -R * 3 || y < -R * 3 || x > VW + R * 3 || y > VH + R * 3) continue;
+      if (b.life < 2 && Math.floor(t / 120) % 2) continue;    // blink before vanishing
+      const pulse = 1 + Math.sin(t / 150 + b.ph) * 0.12;
+      ctx.fillStyle = '#fff7b0'; ctx.beginPath(); ctx.arc(x, y, R * 1.3 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = `${R * 1.6}px serif`; ctx.fillText('⚡', x, y + 1);
+    }
+    for (const b of buddies) drawSnake(b);
+    if (boostT > 0 && player) {   // sparkle trail while zooming
+      for (let i = 2; i < player.segs.length; i += 2) {
+        const p = player.segs[i]; ctx.globalAlpha = 0.5 * (boostT / BOOST_TIME);
+        ctx.font = `${R}px serif`; ctx.fillText('✨', p.x - cam.x + Math.sin(t / 60 + i) * R * 0.6, p.y - cam.y + Math.cos(t / 70 + i) * R * 0.6);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (cocoon) drawCocoon(); else drawSnake(player);
+    ctx.font = `bold ${Math.max(16, R * 1.6)}px "Trebuchet MS", sans-serif`;
+    pops = pops.filter(p => (p.life -= 0.016) > 0);
+    for (const p of pops) {
+      const x = Math.min(Math.max(p.x - cam.x, 110), VW - 110), y = p.y - cam.y - (1 - p.life) * R * 4;
+      ctx.globalAlpha = p.life; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.fillStyle = p.col;
+      ctx.strokeText(p.text, x, y); ctx.fillText(p.text, x, y); ctx.globalAlpha = 1;
+    }
+  }
+  function drawScreen() {
+    if (lesson) {   // the number lesson banner under the top bar
+      const a = Math.min(1, lesson.t * 4, (LESSON_MAX - lesson.t) / 1.5), txt = `${lesson.mine} is bigger than ${lesson.theirs}!`;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.font = 'bold 26px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = Math.min(VW - 20, ctx.measureText(txt).width + 70), x = VW / 2, y = 92;
+      ctx.fillStyle = '#ffffffee'; ctx.strokeStyle = '#2fb344'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 26, w, 52, 26) : ctx.rect(x - w / 2, y - 26, w, 52); ctx.fill(); ctx.stroke();
+      // the bigger number in green, the smaller in red, so the comparison is easy to see
+      const parts = [[String(lesson.mine), '#1d7a2e'], [' is bigger than ', '#333'], [String(lesson.theirs), '#b3262b'], ['!', '#333']];
+      let total = parts.reduce((s, [t]) => s + ctx.measureText(t).width, 0), cx = x - total / 2;
+      ctx.textAlign = 'left';
+      for (const [t, c] of parts) { ctx.fillStyle = c; ctx.fillText(t, cx, y + 1); cx += ctx.measureText(t).width; }
+      ctx.textAlign = 'center'; ctx.globalAlpha = 1;
+    }
+    if (touch && running) {
+      ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(touch.x, touch.y, R * 1.4, 0, Math.PI * 2); ctx.stroke();
+    }
+    // little arrows at the screen edge pointing to off-screen caterpillars you could eat
+    for (const b of buddies) {
+      if (b.segs.length >= player.segs.length || ended) continue;
+      const h = b.segs[0], x = (h.x - cam.x) * Z, y = (h.y - cam.y) * Z;
+      if (x > 0 && y > 0 && x < VW && y < VH) continue;
+      const cx = Math.max(24, Math.min(VW - 24, x)), cy = Math.max(70, Math.min(VH - 24, y)), a = Math.atan2(y - cy, x - cx);
+      ctx.fillStyle = b.cols[0]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14);
+      ctx.lineTo(cx + Math.cos(a + 2.4) * 11, cy + Math.sin(a + 2.4) * 11); ctx.lineTo(cx + Math.cos(a - 2.4) * 11, cy + Math.sin(a - 2.4) * 11);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // ---------- maps: each character has its own ----------
+  const MAPS = {
+    garden:  { bg: '#5aa83c', a: '#8fdc5f', b: '#9fe36e', edge: '#8a5a2b', deco: 'flower' },
+    desert:  { bg: '#d2a85c', a: '#f2d79b', b: '#eccd88', edge: '#a8773c', deco: 'cactus' },
+    ocean:   { bg: '#164f7d', a: '#2f86c4', b: '#3a91cf', edge: '#f4d58d', deco: 'bubble' },
+    reef:    { bg: '#1f8fa8', a: '#55c9d8', b: '#62d1df', edge: '#ffb38a', deco: 'coral' },
+    pond:    { bg: '#2f8f86', a: '#7fd6c4', b: '#8cdccb', edge: '#9c8b6e', deco: 'lily' },
+    plains:  { bg: '#9fb05a', a: '#cfdc86', b: '#d8e391', edge: '#7a5a30', deco: 'tuft' },
+    savanna: { bg: '#c99a3e', a: '#e8c66e', b: '#efcf7c', edge: '#8a5a2b', deco: 'acacia' },
+    mud:     { bg: '#9c7d50', a: '#cdb48a', b: '#d6be95', edge: '#6e5233', deco: 'puddle' },
+    jungle:  { bg: '#1f6b33', a: '#3f9a4d', b: '#48a457', edge: '#6b4a24', deco: 'leaf' }
+  };
+  function deco(kind, fx, fy, hsh) {
+    const g = ctx; g.lineCap = 'round';
+    if (kind === 'flower') {
+      g.fillStyle = ['#fff', '#ffe14d', '#ffb3d1'][hsh % 3];
+      for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.beginPath(); g.arc(fx + Math.cos(a) * R * 0.3, fy + Math.sin(a) * R * 0.3, R * 0.22, 0, Math.PI * 2); g.fill(); }
+      circle(g, fx, fy, R * 0.18, '#ff9f1c');
+    } else if (kind === 'bubble' || (kind === 'coral' && hsh % 3 === 0) || (kind === 'lily' && hsh % 3 === 0)) {
+      g.strokeStyle = '#ffffffaa'; g.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(fx + k * R * 0.4, fy - k * R * 0.7 - ((t / 40 + hsh) % (R * 2)), R * (0.25 - k * 0.05), 0, Math.PI * 2); g.stroke(); }
+      if (kind === 'bubble' && hsh % 2 === 0) {
+        g.strokeStyle = '#2e9e6a'; g.lineWidth = R * 0.25;
+        for (const o of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(fx + o * R, fy + R * 0.6); g.quadraticCurveTo(fx + o * R + Math.sin(t / 500 + o) * R * 0.5, fy - R * 0.2, fx + o * R * 1.5, fy - R * 0.9); g.stroke(); }
+      }
+    } else if (kind === 'coral') {
+      g.strokeStyle = ['#ff7f7f', '#ffb347', '#ff8fd1'][hsh % 3]; g.lineWidth = R * 0.3;
+      g.beginPath(); g.moveTo(fx, fy + R); g.lineTo(fx, fy - R * 0.2); g.lineTo(fx - R * 0.5, fy - R * 0.8);
+      g.moveTo(fx, fy - R * 0.2); g.lineTo(fx + R * 0.5, fy - R * 0.9); g.moveTo(fx, fy + R * 0.3); g.lineTo(fx + R * 0.6, fy); g.stroke();
+    } else if (kind === 'lily') {
+      g.fillStyle = '#3fae5a'; g.beginPath(); g.moveTo(fx, fy); g.arc(fx, fy, R * 0.8, 0.4, Math.PI * 2 - 0.1); g.closePath(); g.fill();
+      if (hsh % 2) { circle(g, fx + R * 0.1, fy - R * 0.1, R * 0.25, '#ffb3d1'); circle(g, fx + R * 0.1, fy - R * 0.1, R * 0.1, '#ffe14d'); }
+    } else if (kind === 'cactus') {
+      if (hsh % 2) {
+        g.strokeStyle = '#4c9a4a'; g.lineWidth = R * 0.35;
+        g.beginPath(); g.moveTo(fx, fy + R * 0.8); g.lineTo(fx, fy - R * 0.8); g.moveTo(fx, fy); g.lineTo(fx - R * 0.45, fy); g.lineTo(fx - R * 0.45, fy - R * 0.4);
+        g.moveTo(fx, fy + R * 0.2); g.lineTo(fx + R * 0.45, fy + R * 0.2); g.lineTo(fx + R * 0.45, fy - R * 0.25); g.stroke();
+      } else {
+        g.fillStyle = '#e3bd73'; g.beginPath(); g.moveTo(fx - R, fy + R * 0.6); g.lineTo(fx, fy - R * 0.7); g.lineTo(fx + R, fy + R * 0.6); g.fill();
+        g.fillStyle = '#c99d55'; g.beginPath(); g.moveTo(fx, fy - R * 0.7); g.lineTo(fx + R, fy + R * 0.6); g.lineTo(fx + R * 0.2, fy + R * 0.6); g.fill();
+      }
+    } else if (kind === 'tuft' || kind === 'acacia') {
+      if (kind === 'acacia' && hsh % 3 === 0) {
+        g.strokeStyle = '#6b4a24'; g.lineWidth = R * 0.2; g.beginPath(); g.moveTo(fx, fy + R); g.lineTo(fx, fy - R * 0.3); g.stroke();
+        g.fillStyle = '#6f9a3a'; g.beginPath(); g.ellipse(fx, fy - R * 0.5, R * 1.3, R * 0.45, 0, 0, Math.PI * 2); g.fill();
+        return;
+      }
+      g.strokeStyle = kind === 'tuft' ? '#7f9a3c' : '#b88a2e'; g.lineWidth = R * 0.12;
+      for (const o of [-0.4, -0.15, 0.1, 0.35]) { g.beginPath(); g.moveTo(fx + o * R * 0.5, fy + R * 0.4); g.lineTo(fx + o * R * 1.4, fy - R * 0.5); g.stroke(); }
+    } else if (kind === 'puddle') {
+      g.fillStyle = '#7d6040'; g.beginPath(); g.ellipse(fx, fy, R * (0.8 + (hsh % 5) * 0.1), R * 0.45, 0.3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff33'; g.beginPath(); g.ellipse(fx - R * 0.2, fy - R * 0.1, R * 0.3, R * 0.1, 0.3, 0, Math.PI * 2); g.fill();
+    } else if (kind === 'leaf') {
+      g.fillStyle = ['#2f8a3e', '#5bbf5a', '#1e6e2f'][hsh % 3];
+      for (const o of [0, 2.1, 4.2]) { g.beginPath(); g.ellipse(fx + Math.cos(o) * R * 0.5, fy + Math.sin(o) * R * 0.5, R * 0.6, R * 0.25, o, 0, Math.PI * 2); g.fill(); }
+      if (hsh % 4 === 0) circle(g, fx, fy, R * 0.22, '#ff5d8f');
+    }
+  }
+  // ---------- losing: curl up in a cozy cocoon ----------
+  function drawCocoon() {
+    const k = Math.min(1, cocoon.t / 1.2), h = player.segs[0];
+    const pts = player.segs.map(p => ({ x: p.x + (h.x - p.x) * k - cam.x, y: p.y + (h.y - p.y) * k - cam.y }));
+    if (k < 1) { ctx.globalAlpha = 1 - k; drawCreature(ctx, pts, player.a, charKey, R, CHARS[charKey].body); ctx.globalAlpha = 1; }
+    const x = h.x - cam.x, y = h.y - cam.y, s = R * (0.6 + 1.2 * k), sway = Math.sin(t / 600) * 0.15;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(sway); ctx.globalAlpha = Math.min(1, k * 1.5);
+    ctx.strokeStyle = '#6b4a24'; ctx.lineWidth = Math.max(2, R * 0.15);            // little twig it hangs from
+    ctx.beginPath(); ctx.moveTo(0, -s * 1.6); ctx.lineTo(0, -s * 2.4); ctx.moveTo(-s * 0.9, -s * 2.4); ctx.lineTo(s * 0.9, -s * 2.4); ctx.stroke();
+    ctx.fillStyle = '#7cc45a'; ctx.beginPath(); ctx.ellipse(s * 0.55, -s * 2.6, s * 0.4, s * 0.18, -0.4, 0, Math.PI * 2); ctx.fill();
+    const grd = ctx.createLinearGradient(-s, 0, s, 0); grd.addColorStop(0, '#b8915a'); grd.addColorStop(0.5, '#e0c08a'); grd.addColorStop(1, '#a98450');
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(0, 0, s, s * 1.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, s, s * 1.7, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = Math.max(1.5, R * 0.1);
+    for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(-s, i * s * 0.4 - s * 0.25); ctx.quadraticCurveTo(0, i * s * 0.4 + s * 0.15, s, i * s * 0.4 - s * 0.25); ctx.stroke(); }
+    ctx.restore();
+    // sleepy closed eyes and a smile
+    ctx.strokeStyle = '#4a3420'; ctx.lineWidth = Math.max(1.5, R * 0.12); ctx.lineCap = 'round';
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * s * 0.35, -s * 0.5, s * 0.18, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, -s * 0.1, s * 0.2, 0.3, Math.PI - 0.3); ctx.stroke();
+    ctx.restore();
+    if (k >= 1) {   // floating Zzz
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      for (let i = 0; i < 3; i++) {
+        const ph = ((t / 1000 + i * 0.6) % 1.8) / 1.8;
+        ctx.globalAlpha = 1 - ph; ctx.font = `bold ${R * (0.9 + i * 0.3)}px "Trebuchet MS", sans-serif`;
+        ctx.strokeText('z', x + s * 1.1 + ph * R * 2, y - s - ph * R * 3); ctx.fillText('z', x + s * 1.1 + ph * R * 2, y - s - ph * R * 3);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------- controls: steer toward the finger ----------
+  const setTouch = ev => { touch = { x: ev.clientX, y: ev.clientY }; };
+  cv.addEventListener('pointerdown', ev => { ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch {} setTouch(ev); });
+  cv.addEventListener('pointermove', ev => { if (touch) setTouch(ev); });
+  const lift = () => { touch = null; };
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+  addEventListener('keydown', ev => {
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); running ? togglePause() : start(); }
+  });
+
+  function togglePause() {
+    if (!running) return;
+    paused = !paused; $('pause').textContent = paused ? '▶️' : '⏸️';
+    $('msg').textContent = `Taking a break! You are ${player.segs.length} long with ${buddies.length} caterpillar${buddies.length === 1 ? '' : 's'} left.`;
+    $('play').textContent = '▶ Keep playing';
+    $('overlay').classList.toggle('hidden', !paused);
+    touch = null; last = performance.now();
+    if (paused) stopMusic(); else startMusic();
+  }
+  $('pause').onclick = togglePause;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) togglePause(); });
+  $('sound').textContent = soundOn ? '🔊' : '🔇';
+  $('sound').onclick = () => {
+    soundOn = !soundOn; store.set('sound', soundOn); $('sound').textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn) stopMusic(); else if (running && !paused) startMusic();
+  };
+  const showMusic = () => { $('music').textContent = musicOn ? '🎵 Music: on' : '🎵 Music: off'; $('music').classList.toggle('on', musicOn); };
+  $('music').onclick = () => { musicOn = !musicOn; store.set('music', musicOn); showMusic(); if (!musicOn) stopMusic(); };
+  showMusic();
+  $('play').onclick = () => { if (running && paused) togglePause(); else start(); };
+  const speedBtns = [...document.querySelectorAll('#speeds button')];
+  const showSpeed = () => speedBtns.forEach(b => b.classList.toggle('on', +b.dataset.speed === speed));
+  speedBtns.forEach(b => b.onclick = () => { speed = +b.dataset.speed; store.set('speed', speed); showSpeed(); });
+  showSpeed();
+  // character picker with little drawn previews
+  const charBox = $('chars');
+  function buildPicker() {
+    charBox.innerHTML = '';
+    for (const k in CHARS) {
+      const b = document.createElement('button'), c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
+      c.width = 52 * dpr; c.height = 44 * dpr;
+      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const r = 7, pts = [0, 1, 2, 3].map(i => ({ x: 36 - i * r * 1.3, y: 22 }));
+      drawCreature(g, pts, 0, k, r, CHARS[k].body);
+      b.append(c, document.createTextNode(CHARS[k].name));
+      b.classList.toggle('on', k === charKey);
+      b.onclick = () => { charKey = k; store.set('char', k); buildPicker(); draw(); };
+      charBox.append(b);
+    }
+  }
+  // level picker: finished levels unlock the next one
+  function buildLevels() {
+    const box = $('levels'); box.innerHTML = '';
+    LEVELS.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.textContent = i <= unlocked ? lvName(i) : '🔒'; b.disabled = i > unlocked;
+      if (stars[i]) { const st = document.createElement('small'); st.textContent = '⭐'.repeat(stars[i]); b.append(st); }
+      b.setAttribute('aria-label', 'Level ' + lvName(i)); if (LEVELS[i].name) b.classList.add('hard');
+      b.classList.toggle('on', i === level);
+      b.onclick = () => { level = i; store.set('level', i); buildLevels(); $('play').textContent = LEVELS[i].name ? '▶ Play Hard' : `▶ Play level ${i + 1}`; $('msg').textContent = LEVELS[i].tip || `Level ${i + 1}: eat the smaller numbers!`; };
+      box.append(b);
+    });
+  }
+  buildLevels();
+  // ---------- photo for "Me!" (stays on this phone only) ----------
+  const showPhotoBtns = () => { $('photoDel').hidden = !store.get('face', null); };
+  $('photoIn').onchange = ev => {
+    const file = ev.target.files && ev.target.files[0]; if (!file) return;
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas'), S = 192; c.width = c.height = S;
+      const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+      c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);   // center crop
+      const data = c.toDataURL('image/jpeg', 0.85);
+      URL.revokeObjectURL(url);
+      try { localStorage.setItem('munchy-face', JSON.stringify(data)); } catch { $('msg').textContent = 'That photo could not be saved on this phone.'; return; }
+      face.src = data; charKey = 'kiddo'; store.set('char', 'kiddo'); showPhotoBtns();
+      $('msg').textContent = '📷 Photo added! Your caterpillar has your face now.';
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); $('msg').textContent = 'Hmm, that picture did not open. Try another one.'; };
+    img.src = url; ev.target.value = '';
+  };
+  $('photoDel').onclick = () => { store.set('face', null); face.removeAttribute('src'); showPhotoBtns(); buildPicker(); draw(); };
+  showPhotoBtns();
+  // ---------- grown-ups corner: press and hold the title ----------
+  let holdT = 0;
+  $('title').addEventListener('pointerdown', () => { holdT = setTimeout(() => { $('parent').hidden = false; }, 1200); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => $('title').addEventListener(e, () => clearTimeout(holdT)));
+  $('title').addEventListener('contextmenu', e => e.preventDefault());
+  $('parentClose').onclick = () => { $('parent').hidden = true; };
+  function buildMins() {
+    const box = $('mins'); box.innerHTML = '⏱️ Game time: ';
+    [2, 3, 4, 5].forEach(m => {
+      const b = document.createElement('button'); b.className = 'small-btn' + (m === gameMins ? ' on' : ''); b.textContent = m + ' min';
+      b.onclick = () => { gameMins = m; store.set('mins', m); buildMins(); };
+      box.append(b);
+    });
+  }
+  buildMins();
+  $('musVol').value = musVol; $('fxVol').value = fxVol;
+  $('musVol').oninput = e => {
+    musVol = +e.target.value; store.set('musVol', musVol);
+    if (mus) try { mus.out.gain.setTargetAtTime(0.45 * musVol + 0.0001, ac.currentTime, 0.1); } catch {}
+  };
+  $('fxVol').oninput = e => { fxVol = +e.target.value; store.set('fxVol', fxVol); };
+  const showSay = () => { $('sayBtn').textContent = sayOn ? '🗣️ Say numbers: on' : '🗣️ Say numbers: off'; $('sayBtn').classList.toggle('on', sayOn); };
+  $('sayBtn').onclick = () => { sayOn = !sayOn; store.set('say', sayOn); showSay(); if (sayOn) say('1, 2, 3!'); };
+  showSay();
+  let resetArmed = false;
+  $('resetBtn').onclick = () => {
+    if (!resetArmed) { resetArmed = true; $('resetBtn').textContent = 'Tap again to reset'; setTimeout(() => { resetArmed = false; $('resetBtn').textContent = '↺ Reset levels'; }, 3000); return; }
+    unlocked = 0; level = 0; stars = []; store.set('unlocked', 0); store.set('level', 0); store.set('stars', []);
+    resetArmed = false; $('resetBtn').textContent = '✓ Levels reset'; buildLevels();
+  };
+  buildPicker(); face.onload = () => { buildPicker(); draw(); };
+
+  resize(); reset(); draw();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
